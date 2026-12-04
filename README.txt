@@ -188,59 +188,72 @@ Versione: Milestone 1 - Prototipo giocabile
                         BUG NOTI E LIMITAZIONI
 ================================================================================
 
-🐛 BUG CONOSCIUTI:
+✅ BUG CRITICI RISOLTI (fix applicato - dicembre 2026):
 
-1. COLLISIONE PORTA NOTTURNA
-   - La porta nella fase notturna può essere difficile da raggiungere
-   - Posizione: y: CANVAS_HEIGHT - TILE_SIZE (bordo mappa)
-   - Workaround: avvicinarsi dal basso
-   - Fix suggerito: spostare porta più in alto o allargare area interazione
+1. COLLISIONE PORTA NOTTURNA — ✅ RISOLTO
+   - La porta nella fase notturna era a y: CANVAS_HEIGHT - TILE_SIZE, quindi
+     sovrapposta al muro di bordo: il giocatore non poteva raggiungerla.
+   - FIX: porta spostata a y: CANVAS_HEIGHT - 2*TILE_SIZE (un tile più in alto)
+     in generateNightArea(); spawn notturno del giocatore portato a
+     y = CANVAS_HEIGHT - 120 per non sovrapporsi alla porta.
 
-2. INGREDIENTI GENERATI SOPRA OSTACOLI
-   - generateNightIngredients() non controlla collisioni con ostacoli
-   - Può generare ingredienti dentro rocce/alberi
-   - Fix: aggiungere check collisione con worldObjects
+2. INGREDIENTI GENERATI SOPRA OSTACOLI — ✅ RISOLTO
+   - generateNightIngredients() ora riceve la lista degli ostacoli
+     (worldObjects della zona notturna) e verifica la sovrapposizione AABB
+     (rectsOverlap) con muri/rocce/alberi prima di posizionare ogni
+     ingrediente. Nessun ingrediente può più nascere dentro un ostacolo.
 
-3. NPC NON SI MUOVE DOPO VENDITA
+3. QTE TROPPO FACILE / ZONA FUORI SCHERMO — ✅ RISOLTO
+   - Zona target ridotta da 24% a 20% della barra (size 0.12 → 0.10),
+     raccolta leggermente più impegnativa.
+   - Aggiunto clamp start/end nell'intervallo [0, 1]: la zona verde non può
+     più essere parzialmente fuori dalla barra quando il centro randomico
+     è vicino ai bordi.
+
+4. INPUT: SCROLL DELLA PAGINA CON SPAZIO/FRECCE — ✅ RISOLTO
+   - handleKeyDown ora chiama e.preventDefault() su Spazio, frecce ed ESC:
+     la pagina non scorre più durante il gioco e i comandi sono affidabili.
+
+5. RENDERING PORTA — ✅ MIGLIORATO
+   - La porta viene disegnata come vano scuro con cornice invece che come
+     riquadro pieno, così non maschera visivamente il passaggio nel muro.
+
+🐛 BUG RESTANTI (non critici / minori):
+
+6. NPC NON SI MUOVE DOPO VENDITA
    - Dopo la vendita, l'NPC rimane fermo (npcServed = true)
    - Dovrebbe andarsene con animazione
    - Fix: aggiungere animazione di uscita o fade-out
 
-4. RICETTE MISTE NON GESTITE
+7. RICETTE MISTE NON GESTITE
    - Non è possibile creare pozioni con ingredienti misti (1 puro + 1 agitato)
    - Solo ricette pure-pure o agitate-agitate
    - Decisione di design: semplificazione per MVP
    - Futuro: aggiungere ricette miste con effetti ibridi
 
-5. HUD NON SI AGGIORNA IN TEMPO REALE
+8. HUD NON SI AGGIORNA IN TEMPO REALE
    - Force update ogni 100ms (non ogni frame)
    - Può mostrare dati leggermente obsoleti
    - Fix: usare useState per ogni valore HUD o refactor a Canvas-only
 
-6. QTE TROPPO FACILE/DIFFICILE
-   - Zona target sempre 24% della barra (0.12 * 2)
-   - Velocità indicatore fissa (0.02 per frame)
-   - Non scala con difficoltà
-   - Fix: zona target e velocità basate su giorno/reputazione
-
-7. NESSUN FEEDBACK SONORO
+9. NESSUN FEEDBACK SONORO
    - Completamente muto
    - Mancano feedback per: raccolta, crafting, vendita, errori
    - Priorità alta per Milestone 2
 
-8. SPRITE STATICI
+10. SPRITE STATICI
    - Personaggio e NPC sono disegnati con primitive Canvas
    - Non sono veri sprite pixel art
    - Animazione gambe molto basica (sin/cos)
    - Futuro: usare sprite sheet reali
 
-9. NESSUN SISTEMA DI VITA/DANNO
+11. NESSUN SISTEMA DI VITA/DANNO
    - Il giocatore non può morire nella fase notturna
    - Mancano nemici e pericolo
    - Elemento roguelite assente nel Milestone 1
    - Priorità: Milestone 2
 
-10. INGREDIENTI INFINITI NELLA NOTTE
+12. INGREDIENTI INFINITI NELLA NOTTE
     - Non c'è limite a quanti ingredienti raccogliere
     - Potrebbe sbilanciare economia
     - Fix: limite per notte o ingredienti che respawnano
@@ -310,6 +323,46 @@ Versione: Milestone 1 - Prototipo giocabile
     - Motivo: Prototipo veloce, no dipendenze esterne
     - Trade-off: Aspetto amatoriale
     - Futuro: Sprite sheet pixel art reali (16x16 o 32x32)
+
+================================================================================
+                        COME INSTALLARE E AVVIARE IL GIOCO
+================================================================================
+
+📋 PREREQUISITI:
+- Node.js 18+ (consigliato 20+) e npm
+- Un browser moderno (Chrome/Edge 90+, Firefox 88+, Safari 14+)
+
+🚀 AVVIO IN SVILUPPO (hot reload):
+1. Aprire un terminale nella cartella del progetto (quella contenente
+   package.json)
+2. Installare le dipendenze (solo la prima volta):
+     npm install
+3. Avviare il server di sviluppo:
+     npm run dev
+4. Aprire il browser all'indirizzo mostrato, normalmente:
+     http://localhost:3000
+   (porta configurata in vite.config.js con strictPort)
+5. Nella schermata titolo premere ENTER o SPAZIO per iniziare a giocare.
+
+📦 BUILD DI PRODUZIONE:
+1. Creare la build:
+     npm run build      → genera la cartella dist/
+2. Servire la cartella dist/ con un qualsiasi web server statico, ad es.:
+     npm run preview    (comando Vite integrato), oppure
+     npx serve dist     , oppure
+     python3 -m http.server -d dist 8080
+3. Aprire l'URL indicato dal server nel browser.
+
+🔍 CONTROLLI DI QUALITÀ:
+- Typecheck TypeScript:
+     npm run typecheck  (equivalente a tsc --noEmit)
+- Build completa (include la trasformazione dei moduli):
+     npm run build
+
+⚠️ NOTE:
+- Il gioco è interamente client-side: nessuna API o database richiesto.
+- Se "npm run dev" fallisce perché la porta 3000 è occupata, liberare la
+  porta o modificare server.port in vite.config.js.
 
 ================================================================================
                         CONTROLLI E GAMEPLAY
@@ -444,10 +497,11 @@ Il Milestone 1 è COMPLETO e FUNZIONANTE. Il core loop è giocabile:
 - Progressione base ✓
 
 Il prototipo dimostra la fattibilità del concept e le meccaniche principali
-funzionano come previsto. I bug noti sono minori e non bloccanti.
+funzionano come previsto. I bug critici noti (porta notturna, generazione ingredienti,
+QTE, scroll input) sono stati risolti; restano solo limitazioni minori non bloccanti.
 
 Prossimi passi:
-1. Fix bug critici (collisione porta, ingredienti sopra ostacoli)
+1. ~~Fix bug critici (collisione porta, ingredienti sopra ostacoli)~~ ✅ FATTO
 2. Aggiungere nemici e combattimento
 3. Implementare sistema vita/morte
 4. Espandere contenuti (ricette, zone, nemici)
@@ -458,6 +512,7 @@ implementate e funzionanti.
 
 ================================================================================
 Fine del documento.
-Ultima modifica: 2026
-Versione: 1.0 (Milestone 1)
+Ultima modifica: 04/12/2026 - Fix bug critici (porta notturna, generazione
+ingredienti su ostacoli, QTE, preventDefault input) + istruzioni di avvio
+Versione: 1.1 (Milestone 1 + hotfix)
 ================================================================================

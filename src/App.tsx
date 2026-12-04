@@ -275,12 +275,13 @@ function generateNightArea(): WorldObject[] {
   obstacles.forEach(pos => {
     walls.push({ x: pos.x, y: pos.y, width: TILE_SIZE, height: TILE_SIZE, type: 'wall' });
   });
-  // Door back to shop
-  walls.push({ x: 370, y: CANVAS_HEIGHT - TILE_SIZE, width: 60, height: TILE_SIZE, type: 'door' });
+  // Door back to shop (sollevata di un tile rispetto al bordo mappa per
+  // renderla raggiungibile: prima era incastrata nel muro inferiore)
+  walls.push({ x: 370, y: CANVAS_HEIGHT - 2 * TILE_SIZE, width: 60, height: TILE_SIZE, type: 'door' });
   return walls;
 }
 
-function generateNightIngredients(): WorldObject[] {
+function generateNightIngredients(obstacles: WorldObject[]): WorldObject[] {
   const types = ['fungo', 'erba', 'cristallo'];
   const ingredients: WorldObject[] = [];
   const count = 5 + Math.floor(Math.random() * 4);
@@ -297,6 +298,18 @@ function generateNightIngredients(): WorldObject[] {
         if (Math.abs(ing.x - x) < 50 && Math.abs(ing.y - y) < 50) {
           valid = false;
           break;
+        }
+      }
+      // Check collision with obstacles/walls (no ingredients inside rocks/trees)
+      if (valid) {
+        const candidate = { x, y, width: 24, height: 24 };
+        for (const obs of obstacles) {
+          if (obs.type === 'wall' || obs.type === 'furniture') {
+            if (rectsOverlap(candidate, obs)) {
+              valid = false;
+              break;
+            }
+          }
         }
       }
       attempts++;
@@ -354,8 +367,9 @@ export default function App() {
     const state = stateRef.current;
     state.phase = 'NIGHT';
     state.worldObjects = generateNightArea();
-    state.nightIngredients = generateNightIngredients();
-    state.player = { x: 400, y: CANVAS_HEIGHT - 80 };
+    state.nightIngredients = generateNightIngredients(state.worldObjects);
+    // Spawn del giocatore spostato più in alto per non sovrapporsi alla porta notturna
+    state.player = { x: 400, y: CANVAS_HEIGHT - 120 };
     state.nightTransition = 60;
     showMessage('🌙 La notte cala... Raccogli ingredienti!');
   }, [showMessage]);
@@ -382,10 +396,10 @@ export default function App() {
     state.qteDirection = 1;
     state.qteIngredient = ingredientType;
     state.qteResult = null;
-    // Random target zone
+    // Random target zone (dimensione ridotta: 20% della barra, era 24%)
     const center = 0.3 + Math.random() * 0.4;
-    const size = 0.12;
-    state.qteTarget = { start: center - size, end: center + size };
+    const size = 0.10;
+    state.qteTarget = { start: Math.max(0, center - size), end: Math.min(1, center + size) };
   }, []);
 
   const resolveQTE = useCallback(() => {
@@ -509,6 +523,11 @@ export default function App() {
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       const state = stateRef.current;
+      // Impedisce il default del browser per i tasti usati dal gioco
+      // (Spazio fa scroll della pagina, ESC può aprire dialoghi nativi)
+      if ([' ', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'escape'].includes(e.key.toLowerCase())) {
+        e.preventDefault();
+      }
       state.keys.add(e.key.toLowerCase());
 
       if (state.screen === 'TITLE') {
@@ -979,11 +998,14 @@ function renderWorldObjects(ctx: CanvasRenderingContext2D, state: GameState) {
         ctx.fillRect(obj.x + 12, obj.y + 50, 6, 12);
         ctx.fillRect(obj.x + 46, obj.y + 50, 6, 12);
         break;
-      case 'door':
-        ctx.fillStyle = state.phase === 'DAY' ? '#2a1a0a' : '#1a2a1a';
-        ctx.fillRect(obj.x, obj.y, obj.width, obj.height);
-        ctx.fillStyle = state.phase === 'DAY' ? '#3a2a1a' : '#2a3a2a';
+      case 'door': {
+        // Apertura (vano) dietro la porta così non copre il muro/passaggio sottostante
+        ctx.fillStyle = state.phase === 'DAY' ? '#120a04' : '#0d150d';
         ctx.fillRect(obj.x + 4, obj.y + 4, obj.width - 8, obj.height - 4);
+        // Cornice
+        ctx.strokeStyle = state.phase === 'DAY' ? '#6a4a2a' : '#3a5a3a';
+        ctx.lineWidth = 3;
+        ctx.strokeRect(obj.x, obj.y, obj.width, obj.height);
         // Handle
         ctx.fillStyle = '#ffcc00';
         ctx.fillRect(obj.x + obj.width - 14, obj.y + obj.height / 2, 4, 4);
@@ -994,6 +1016,7 @@ function renderWorldObjects(ctx: CanvasRenderingContext2D, state: GameState) {
         ctx.fillText(state.phase === 'DAY' ? '→ Notte' : '→ Bottega', obj.x + obj.width / 2, obj.y - 5);
         ctx.textAlign = 'left';
         break;
+      }
     }
   }
 }
