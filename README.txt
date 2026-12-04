@@ -6,7 +6,7 @@ Genere: Gestionale diurno + Roguelite notturno
 Engine: HTML5 Canvas + React + TypeScript
 Stile: Pixel art procedurale (rendering Canvas)
 Piattaforma: Web (PC, browser moderno)
-Versione: Milestone 1 - Prototipo giocabile
+Versione: Milestone 1.1 - Prototipo giocabile (guide npm corrette)
 
 ================================================================================
                             MILESTONE 1 - COMPLETATO
@@ -329,20 +329,51 @@ Versione: Milestone 1 - Prototipo giocabile
 ================================================================================
 
 📋 PREREQUISITI:
-- Node.js 18+ (consigliato 20+) e npm
+- Node.js 22 o superiore + npm 10+ (OBBLIGATORIO: l'ambiente di sviluppo
+  fornisce Node 20, che NON funziona — vedere "RISOLUZIONE PROBLEMI" più
+  sotto). Verificare con: node --version
 - Un browser moderno (Chrome/Edge 90+, Firefox 88+, Safari 14+)
 
 🚀 AVVIO IN SVILUPPO (hot reload):
 1. Aprire un terminale nella cartella del progetto (quella contenente
    package.json)
-2. Installare le dipendenze (solo la prima volta):
+2. (Solo se richiesto, vedi RISOLUZIONE PROBLEMI) Passare a Node 22:
+     nvm install 22 && nvm use 22
+3. Installare le dipendenze (solo la prima volta):
      npm install
-3. Avviare il server di sviluppo:
+4. Avviare il server di sviluppo:
      npm run dev
-4. Aprire il browser all'indirizzo mostrato, normalmente:
+5. Aprire il browser all'indirizzo mostrato, normalmente:
      http://localhost:3000
    (porta configurata in vite.config.js con strictPort)
-5. Nella schermata titolo premere ENTER o SPAZIO per iniziare a giocare.
+6. Nella schermata titolo premere ENTER o SPAZIO per iniziare a giocare.
+
+🛠️ RISOLUZIONE PROBLEMI — "npm non funziona":
+Se i comandi npm/npm install/npm run dev danno errore, provare in ordine:
+
+a) Errore tipo "Unsupported engine / required: { node: '>=22.0.0' }" oppure
+   errori strani durante npm install o npm run dev:
+   → Il Node.js installato è troppo vecchio (es. v20). Serve Node 22+.
+     Con nvm (https://github.com/nvm-sh/nvm):
+       nvm install 22
+       nvm use 22
+     In alternativa installare Node 22 LTS da https://nodejs.org e riaprire
+     il terminale.
+
+b) Errore "npm: command not found":
+   → Node.js/npm non installati o non nel PATH. Installare Node 22 LTS dal
+     sito ufficiale e riaprire il terminale.
+
+c) Errori di permessi (EPERM/EACCES) durante npm install:
+   → Non usare sudo; cancellare node_modules e package-lock.json e ripetere
+     "npm install" dalla cartella del progetto.
+
+d) La porta 3000 è occupata (EADDRINUSE):
+   → Liberare la porta oppure modificare server.port in vite.config.js.
+
+e) npm run dev parte ma la pagina resta bianca:
+   → Controllare gli errori nella console del browser e nel terminale;
+     rieseguire "npm install" dopo essere passati a Node 22 (punto a).
 
 📦 BUILD DI PRODUZIONE:
 1. Creare la build:
@@ -361,6 +392,12 @@ Versione: Milestone 1 - Prototipo giocabile
 
 ⚠️ NOTE:
 - Il gioco è interamente client-side: nessuna API o database richiesto.
+- Richiesto Node.js 22+: con versioni precedenti (es. Node 20) npm install
+  mostra "EBADENGINE" per @supabase/supabase-js e i comandi possono
+  fallire. Soluzioni: passare a Node 22 (vedi RISOLUZIONE PROBLEMI sopra),
+  oppure usare il workaround senza nvm:
+      corepack enable && corepack prepare pnpm@latest --activate
+      pnpm install && pnpm run dev
 - Se "npm run dev" fallisce perché la porta 3000 è occupata, liberare la
   porta o modificare server.port in vite.config.js.
 
@@ -513,6 +550,9 @@ implementate e funzionanti.
 ================================================================================
 Fine del documento.
 Ultima modifica: 04/12/2026 - Fix bug critici (porta notturna, generazione
-ingredienti su ostacoli, QTE, preventDefault input) + istruzioni di avvio
-Versione: 1.1 (Milestone 1 + hotfix)
+ingredienti su ostacoli, QTE, preventDefault input) + istruzioni di avvio;
+aggiornata guida installazione: richiesto Node.js 22+ (con Node 20 npm
+fallisce per EBADENGINE @supabase/supabase-js), aggiunta sezione
+"RISOLUZIONE PROBLEMI - npm non funziona" con fix nvm/corepack
+Versione: 1.2 (Milestone 1 + hotfix + guida npm corretta)
 ================================================================================
